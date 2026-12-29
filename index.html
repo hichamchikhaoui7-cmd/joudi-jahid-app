@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>joudi jahid - متابعة الميدان</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; }
+    header { background: #1e293b; padding: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    select, input, button { padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 14px; }
+    button { background: #16a34a; border: none; font-weight: 700; cursor: pointer; }
+    main { max-width: 720px; margin: 16px auto; padding: 0 12px; display: grid; gap: 12px; }
+    .card { background: #1e293b; border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+    .grid5 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .task { background: #0f172a; border-radius: 10px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .done { opacity: 0.65; text-decoration: line-through; }
+    .check { background: #2563eb; min-width: 44px; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>joudi jahid</strong>
+    <select id="roleSelect" onchange="render()">
+      <option value="contractor">المقاول (joudi jahid)</option>
+      <option value="Houssam">حسام (Houssam)</option>
+      <option value="Hammadi">حمادي (Hammadi)</option>
+      <option value="Hicham">هشام (Hicham)</option>
+      <option value="Yezid">يزيد (Yezid)</option>
+    </select>
+  </header>
+  <main>
+    <section id="contractorPanel" class="card">
+      <h3>إسناد مهمة جديدة</h3>
+      <select id="workerTarget">
+        <option value="Houssam">حسام</option>
+        <option value="Hammadi">حمادي</option>
+        <option value="Hicham">هشام</option>
+        <option value="Yezid">يزيد</option>
+      </select>
+      <div class="grid5">
+        <input id="mTast" placeholder="Tast" />
+        <input id="mKit" placeholder="Kit" />
+        <input id="mPon" placeholder="Pon" />
+        <input id="mParsmo" placeholder="Parsmo" />
+        <input id="mDate" type="date" />
+        <input id="mPhoto" type="file" accept="image/*" />
+      </div>
+      <button onclick="addTask()">إرسال المهمة</button>
+    </section>
+    <section class="card">
+      <h3>المهام والتقارير</h3>
+      <div id="taskList"></div>
+    </section>
+  </main>
+  <script>
+    const KEY = "jj_tasks_v1";
+    const loadTasks = () => JSON.parse(localStorage.getItem(KEY) || "[]");
+    const saveTasks = (t) => localStorage.setItem(KEY, JSON.stringify(t));
+
+    async function addTask() {
+      const file = document.getElementById("mPhoto").files[0];
+      let photoData = "";
+      if (file) {
+        photoData = await new Promise((res) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result);
+          r.readAsDataURL(file);
+        });
+      }
+      const tasks = loadTasks();
+      tasks.unshift({
+        id: Date.now(),
+        worker: document.getElementById("workerTarget").value,
+        tast: document.getElementById("mTast").value.trim(),
+        kit: document.getElementById("mKit").value.trim(),
+        pon: document.getElementById("mPon").value.trim(),
+        parsmo: document.getElementById("mParsmo").value.trim(),
+        date: document.getElementById("mDate").value || new Date().toISOString().slice(0, 10),
+        photo: photoData,
+        done: false
+      });
+      saveTasks(tasks);
+      render();
+    }
+
+    function toggleDone(id) {
+      const tasks = loadTasks().map((t) => (t.id === id ? { ...t, done: !t.done } : t));
+      saveTasks(tasks);
+      render();
+    }
+
+    function render() {
+      const role = document.getElementById("roleSelect").value;
+      document.getElementById("contractorPanel").style.display = role === "contractor" ? "grid" : "none";
+      const tasks = loadTasks().filter((t) => role === "contractor" || t.worker === role);
+      const box = document.getElementById("taskList");
+      box.innerHTML = tasks.length ? "" : "<p>لا توجد مهام حالياً.</p>";
+      tasks.forEach((t) => {
+        const div = document.createElement("div");
+        div.className = "task";
+        div.innerHTML = `
+          <div class="${t.done ? "done" : ""}">
+            <strong>${t.worker}</strong> — Tast: ${t.tast || "-"} | Kit: ${t.kit || "-"} | Pon: ${t.pon || "-"} | Parsmo: ${t.parsmo || "-"} | Date: ${t.date}
+            ${t.photo ? `<div><img src="${t.photo}" style="max-width:140px;margin-top:6px;border-radius:6px" /></div>` : ""}
+          </div>
+          <button class="check" onclick="toggleDone(${t.id})">✓</button>
+        `;
+        box.appendChild(div);
+      });
+    }
+    render();
+  </script>
+</body>
+</html>
